@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="card shadow-sm border-0">
+<div class="card-body">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">Sections</h4>
+    </div>
+
+    <!-- CREATE SECTION -->
+    <form method="POST" action="/admin/section/create" class="row g-2 mb-4">
+
+        <div class="col-md-4">
+            <select name="program_id" class="form-control" required>
+                <option value="">Select Program</option>
+                {% for p in programs %}
+                    <option value="{{ p.id }}">{{ p.code }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-4">
+            <select name="year_level_id" class="form-control" required>
+                <option value="">Select Year Level</option>
+                {% for y in year_levels %}
+                    <option value="{{ y.id }}">{{ y.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <input name="name"
+                   class="form-control"
+                   placeholder="Section (A, B, C)"
+                   required>
+        </div>
+
+        <div class="col-md-1 d-grid">
+            <button class="btn btn-success">Add</button>
+        </div>
+
+    </form>
+
+    <!-- TABLE -->
+    <div class="table-responsive">
+    <table class="table table-hover align-middle">
+
+        <thead class="table-dark">
+        <tr>
+            <th>Program</th>
+            <th>Year Level</th>
+            <th>Section</th>
+            <th width="180">Actions</th>
+        </tr>
+        </thead>
+
+        <tbody>
+
+        {% for s in sections %}
+        <tr>
+
+            <td><strong>{{ s.program }}</strong></td>
+            <td>{{ s.year_level }}</td>
+            <td>{{ s.name }}</td>
+
+            <td>
+
+                <!-- EDIT -->
+                <button class="btn btn-primary btn-sm"
+                        data-bs-toggle="modal"
+                        data-bs-target="#edit{{ s.id }}">
+                    Edit
+                </button>
+
+                <!-- DELETE -->
+                <a href="/admin/section/delete/{{ s.id }}"
+                   class="btn btn-danger btn-sm"
+                   onclick="return confirm('Are you sure you want to delete this section?');">
+                    Delete
+                </a>
+
+            </td>
+
+        </tr>
+
+        <!-- EDIT MODAL -->
+        <div class="modal fade" id="edit{{ s.id }}" tabindex="-1">
+        <div class="modal-dialog">
+
+            <form method="POST" action="/admin/section/update">
+
+                <input type="hidden" name="id" value="{{ s.id }}">
+
+                <div class="modal-content">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title">Edit Section</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+
+                    <div class="modal-body">
+
+                        <!-- PROGRAM -->
+                        <label class="form-label">Program</label>
+                        <select name="program_id" class="form-control mb-2">
+                            {% for p in programs %}
+                                <option value="{{ p.id }}"
+                                    {% if p.code == s.program %}selected{% endif %}>
+                                    {{ p.code }}
+                                </option>
+                            {% endfor %}
+                        </select>
+
+                        <!-- YEAR LEVEL -->
+                        <label class="form-label">Year Level</label>
+                        <select name="year_level_id" class="form-control mb-2">
+                            {% for y in year_levels %}
+                                <option value="{{ y.id }}"
+                                    {% if y.name == s.year_level %}selected{% endif %}>
+                                    {{ y.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+
+                        <!-- SECTION -->
+                        <label class="form-label">Section</label>
+                        <input name="name"
+                               class="form-control"
+                               value="{{ s.name }}">
+
+                    </div>
+
+                    <div class="modal-footer">
+                        <button class="btn btn-success">Save Changes</button>
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+        </div>
+
+        {% endfor %}
+
+        </tbody>
+
+    </table>
+    </div>
+
+</div>
+</div>
+
+{% endblock %}

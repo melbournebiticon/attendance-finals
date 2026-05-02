@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="card shadow-sm border-0">
+<div class="card-body">
+
+    <div class="d-flex justify-content-between mb-3">
+        <h4 class="mb-0">Class Offerings</h4>
+    </div>
+
+    <!-- CREATE -->
+    <form method="POST" action="/admin/class-offering/create" class="row g-2 mb-4">
+
+        <!-- SECTION -->
+        <div class="col-md-4">
+            <select name="section_id" id="sectionSelect" class="form-control" required>
+                <option value="">Select Section</option>
+                {% for s in sections %}
+                    <option value="{{ s.id }}">
+                        {{ s.program }} - {{ s.year_level }} - {{ s.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- COURSE (FILTERED) -->
+        <div class="col-md-4">
+            <select name="course_id" id="courseSelect" class="form-control" required>
+                <option value="">Select Course</option>
+            </select>
+        </div>
+
+        <!-- TEACHER -->
+        <div class="col-md-3">
+            <select name="teacher_id" class="form-control" required>
+                <option value="">Select Teacher</option>
+                {% for t in teachers %}
+                    <option value="{{ t.id }}">
+                        {{ t.full_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-1 d-grid">
+            <button class="btn btn-success">+</button>
+        </div>
+
+    </form>
+
+    <!-- TABLE -->
+    <div class="table-responsive">
+    <table class="table table-hover align-middle">
+
+        <thead class="table-dark">
+        <tr>
+            <th>Section</th>
+            <th>Course</th>
+            <th>Teacher</th>
+            <th width="180">Actions</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        {% for o in offerings %}
+        <tr>
+
+            <td>
+                <strong>{{ o.program }}</strong> - {{ o.section }}
+            </td>
+
+            <td>
+                {{ o.course }} - {{ o.course_name }}
+            </td>
+
+            <td>
+                {{ o.teacher }}
+            </td>
+
+            <td>
+                <a href="/admin/class-offering/delete/{{ o.id }}"
+                   class="btn btn-danger btn-sm"
+                   onclick="return confirm('Delete this offering?')">
+                    Delete
+                </a>
+            </td>
+
+        </tr>
+        {% endfor %}
+        </tbody>
+
+    </table>
+    </div>
+
+</div>
+</div>
+
+<!-- JS: FILTER COURSES BY SECTION → PROGRAM -->
+<script>
+const sectionSelect = document.getElementById("sectionSelect");
+const courseSelect = document.getElementById("courseSelect");
+
+if (sectionSelect && courseSelect) {
+
+    sectionSelect.addEventListener("change", async function () {
+
+        const sectionId = this.value;
+
+        courseSelect.innerHTML = `<option value="">Loading...</option>`;
+
+        if (!sectionId) {
+            courseSelect.innerHTML = `<option value="">Select Course</option>`;
+            return;
+        }
+
+        try {
+            const res = await fetch(`/admin/get-courses/${sectionId}`);
+            const data = await res.json();
+
+            courseSelect.innerHTML = `<option value="">Select Course</option>`;
+
+            data.courses.forEach(c => {
+                courseSelect.innerHTML += `
+                    <option value="${c.id}">
+                        ${c.code} - ${c.name}
+                    </option>
+                `;
+            });
+
+        } catch (err) {
+            courseSelect.innerHTML = `<option value="">Error loading courses</option>`;
+        }
+
+    });
+}
+</script>
+
+{% endblock %}

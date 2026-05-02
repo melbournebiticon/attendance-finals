@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance System</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --sidebar-width: 240px;
+            --page-padding: 24px;
+        }
+
+        body {
+            margin: 0;
+            background: #f4f6f9;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            background: #2c3e50;
+            padding: 20px;
+        }
+
+        .sidebar h4 {
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .sidebar a {
+            display: block;
+            color: white;
+            padding: 10px;
+            margin-bottom: 5px;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+
+        .sidebar a:hover {
+            background: #34495e;
+        }
+
+        /* MAIN CONTENT */
+        .content {
+            margin-left: var(--sidebar-width);
+            padding: var(--page-padding);
+            min-height: 100vh;
+        }
+
+        /* GLOBAL CARD SPACING */
+        .page-wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="sidebar">
+        <h4>Attendance System</h4>
+    
+        <!-- DASHBOARD -->
+        <a href="/admin/dashboard">Dashboard</a>
+    
+        <!-- ACADEMIC STRUCTURE -->
+        <hr style="border-color: #7f8c8d;">
+    
+        <small class="text-light">Academic</small>
+    
+        <a href="/admin/programs">Programs</a>
+        <a href="/admin/courses">Courses</a>
+        <a href="/admin/sections">Sections</a>
+        <a href="/admin/class-offerings">Class Offerings</a>
+    
+        <!-- USERS -->
+        <hr style="border-color: #7f8c8d;">
+    
+        <small class="text-light">Users</small>
+    
+        <a href="/admin/students">Students</a>
+        <a href="/admin/teachers">Teachers</a>
+    
+        <!-- ATTENDANCE -->
+        <hr style="border-color: #7f8c8d;">
+    
+        <small class="text-light">Attendance</small>
+    
+        <a href="/admin/attendance">Records</a>
+        <a href="/admin/reports">Reports</a>
+    
+        <!-- SYSTEM -->
+        <hr style="border-color: #7f8c8d;">
+    
+        <a href="/logout">Logout</a>
+    </div>
+
+<div class="content">
+    <div class="page-wrapper">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+        {% block content %}{% endblock %}
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

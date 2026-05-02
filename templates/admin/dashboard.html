@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h3 class="mb-4">Admin Dashboard</h3>
+
+<!-- 📊 STATS -->
+<div class="row g-3 mb-4">
+
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body text-center">
+                <h5>Programs</h5>
+                <h2>{{ programs_count }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body text-center">
+                <h5>Sections</h5>
+                <h2>{{ sections_count }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body text-center">
+                <h5>Students</h5>
+                <h2>{{ students_count }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body text-center">
+                <h5>Teachers</h5>
+                <h2>{{ teachers_count }}</h2>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ⚡ QUICK ACTIONS -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+
+        <h5 class="mb-3">Quick Actions</h5>
+
+        <div class="d-flex flex-wrap gap-2">
+
+            <a href="/admin/programs" class="btn btn-primary">Manage Programs</a>
+            <a href="#" class="btn btn-success">Manage Sections</a>
+            <a href="#" class="btn btn-warning">Manage Students</a>
+            <a href="#" class="btn btn-dark">Manage Courses</a>
+
+        </div>
+
+    </div>
+</div>
+
+<!-- 📌 INFO SECTION -->
+<div class="card shadow-sm">
+    <div class="card-body">
+
+        <h5>System Overview</h5>
+        <p class="mb-0">
+            Welcome Admin. You can manage academic structure, users, and attendance system from this panel.
+        </p>
+
+    </div>
+</div>
+
+{% endblock %}

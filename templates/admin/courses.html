@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="card shadow-sm border-0">
+<div class="card-body">
+
+    <h4 class="mb-3">Courses / Subjects</h4>
+
+    <!-- =========================
+         CREATE COURSE
+    ========================= -->
+    <form method="POST" action="/admin/course/create" class="row g-2 mb-4">
+
+        <!-- PROGRAM -->
+        <div class="col-md-3">
+            <select name="program_id" class="form-control" required>
+                <option value="">Select Program</option>
+                {% for p in programs %}
+                    <option value="{{ p.id }}">{{ p.code }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- YEAR LEVEL -->
+        <div class="col-md-2">
+            <select name="year_level_id" class="form-control" required>
+                <option value="">Year Level</option>
+                {% for y in year_levels %}
+                    <option value="{{ y.id }}">{{ y.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- CODE -->
+        <div class="col-md-3">
+            <input name="course_code"
+                   class="form-control"
+                   placeholder="Code (e.g. IT101)"
+                   required>
+        </div>
+
+        <!-- NAME -->
+        <div class="col-md-4">
+            <input name="course_name"
+                   class="form-control"
+                   placeholder="Course Name (e.g. Programming 1)"
+                   required>
+        </div>
+
+        <div class="col-md-12 d-grid mt-2">
+            <button class="btn btn-success">+ Add Course</button>
+        </div>
+
+    </form>
+
+    <!-- =========================
+         TABLE
+    ========================= -->
+    <div class="table-responsive">
+    <table class="table table-hover align-middle">
+
+        <thead class="table-dark">
+        <tr>
+            <th>Program</th>
+            <th>Year Level</th>
+            <th>Code</th>
+            <th>Course Name</th>
+            <th width="180">Actions</th>
+        </tr>
+        </thead>
+
+        <tbody>
+
+        {% for c in courses %}
+        <tr>
+
+            <td><strong>{{ c.program }}</strong></td>
+            <td>{{ c.year_level }}</td>
+            <td>{{ c.code }}</td>
+            <td>{{ c.name }}</td>
+
+            <td>
+
+                <!-- EDIT -->
+                <button class="btn btn-primary btn-sm"
+                        data-bs-toggle="modal"
+                        data-bs-target="#edit{{ c.id }}">
+                    Edit
+                </button>
+
+                <!-- DELETE -->
+                <a href="/admin/course/delete/{{ c.id }}"
+                   class="btn btn-danger btn-sm"
+                   onclick="return confirm('Delete this course?');">
+                    Delete
+                </a>
+
+            </td>
+
+        </tr>
+
+        <!-- =========================
+             EDIT MODAL
+        ========================= -->
+        <div class="modal fade" id="edit{{ c.id }}" tabindex="-1">
+        <div class="modal-dialog">
+
+            <form method="POST" action="/admin/course/update">
+
+                <input type="hidden" name="id" value="{{ c.id }}">
+
+                <div class="modal-content">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title">Edit Course</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+
+                    <div class="modal-body">
+
+                        <!-- PROGRAM -->
+                        <label class="form-label">Program</label>
+                        <select name="program_id" class="form-control mb-2" required>
+                            {% for p in programs %}
+                                <option value="{{ p.id }}"
+                                    {% if p.id == c.program_id %}selected{% endif %}>
+                                    {{ p.code }}
+                                </option>
+                            {% endfor %}
+                        </select>
+
+                        <!-- YEAR LEVEL -->
+                        <label class="form-label">Year Level</label>
+                        <select name="year_level_id" class="form-control mb-2" required>
+                            {% for y in year_levels %}
+                                <option value="{{ y.id }}"
+                                    {% if y.id == c.year_level_id %}selected{% endif %}>
+                                    {{ y.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+
+                        <!-- CODE -->
+                        <label class="form-label">Course Code</label>
+                        <input name="course_code"
+                               class="form-control mb-2"
+                               value="{{ c.code }}"
+                               required>
+
+                        <!-- NAME -->
+                        <label class="form-label">Course Name</label>
+                        <input name="course_name"
+                               class="form-control"
+                               value="{{ c.name }}"
+                               required>
+
+                    </div>
+
+                    <div class="modal-footer">
+                        <button class="btn btn-success">Save Changes</button>
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+        </div>
+
+        {% endfor %}
+
+        </tbody>
+
+    </table>
+    </div>
+
+</div>
+</div>
+
+{% endblock %}
