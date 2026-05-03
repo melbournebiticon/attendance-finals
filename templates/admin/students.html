@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card shadow-sm border-0">
+<div class="card-body">
+
+<h4 class="mb-3">Students</h4>
+
+<!-- CREATE -->
+<form method="POST" action="/admin/student/create" class="row g-2 mb-3">
+
+    <div class="col-md-3">
+        <input name="full_name" class="form-control" placeholder="Full Name" required>
+    </div>
+
+    <div class="col-md-3">
+        <input name="email" class="form-control" placeholder="Email" required>
+    </div>
+
+    <div class="col-md-2">
+        <input name="username" class="form-control" placeholder="Username" required>
+    </div>
+
+    <!-- PROGRAM - YEAR - SECTION (FIXED FORMAT) -->
+    <div class="col-md-3">
+        <select name="section_id" class="form-control" required>
+            <option value="">Select Program - Year - Section</option>
+            {% for s in sections %}
+                <option value="{{ s.id }}">
+                    {{ s.program }} - {{ s.year_level }} - {{ s.name }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-1 d-grid">
+        <button class="btn btn-success">Add</button>
+    </div>
+
+</form>
+
+<!-- TABLE -->
+<div class="table-responsive">
+<table class="table table-hover align-middle">
+
+<thead class="table-dark">
+<tr>
+    <th>Name</th>
+    <th>Username</th>
+    <th>Email</th>
+    <th>Program / Year / Section</th>
+    <th width="180">Actions</th>
+</tr>
+</thead>
+
+<tbody>
+{% for s in students %}
+<tr>
+
+    <td>{{ s.full_name }}</td>
+    <td>{{ s.username }}</td>
+    <td>{{ s.email }}</td>
+
+    <td>
+        {% if s.program %}
+            {{ s.program }} - {{ s.year_level }} - {{ s.section_name }}
+        {% else %}
+            Not Assigned
+        {% endif %}
+    </td>
+
+    <td>
+
+        <button class="btn btn-primary btn-sm"
+                data-bs-toggle="modal"
+                data-bs-target="#edit{{ s.id }}">
+            Edit
+        </button>
+
+        <a href="/admin/student/delete/{{ s.id }}"
+           class="btn btn-danger btn-sm"
+           onclick="return confirm('Delete student?')">
+            Delete
+        </a>
+
+    </td>
+</tr>
+
+<!-- EDIT MODAL -->
+<div class="modal fade" id="edit{{ s.id }}">
+<div class="modal-dialog">
+<div class="modal-content">
+
+<form method="POST" action="/admin/student/update">
+
+<div class="modal-header">
+    <h5>Edit Student</h5>
+    <button class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+
+<div class="modal-body">
+
+    <input type="hidden" name="id" value="{{ s.id }}">
+
+    <input name="full_name" class="form-control mb-2" value="{{ s.full_name }}" required>
+    <input name="email" class="form-control mb-2" value="{{ s.email }}" required>
+    <input name="username" class="form-control mb-2" value="{{ s.username }}" required>
+
+    <select name="section_id" class="form-control">
+        <option value="">Select Program - Year - Section</option>
+        {% for sec in sections %}
+            <option value="{{ sec.id }}"
+                {% if s.section_id == sec.id %}selected{% endif %}>
+                {{ sec.program }} - {{ sec.year_level }} - {{ sec.name }}
+            </option>
+        {% endfor %}
+    </select>
+
+</div>
+
+<div class="modal-footer">
+    <button class="btn btn-success">Save</button>
+</div>
+
+</form>
+
+</div>
+</div>
+</div>
+
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+</div>
+</div>
+
+{% endblock %}

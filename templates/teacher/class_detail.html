@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+
+        <h4 class="mb-2">
+            {{ class_info.code }} - {{ class_info.name }}
+        </h4>
+
+        <p class="text-muted mb-4">
+            {{ class_info.section }} | {{ class_info.school_year }}
+        </p>
+
+        <h5>Students</h5>
+
+        <div class="table-responsive">
+        <table class="table table-hover align-middle">
+
+            <thead class="table-dark">
+            <tr>
+                <th>Name</th>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Attendance</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            {% for s in students %}
+            <tr>
+                <td>{{ s.full_name }}</td>
+                <td>{{ s.username }}</td>
+                <td>{{ s.email }}</td>
+                <td>
+                    <button class="btn btn-success btn-sm">Present</button>
+                    <button class="btn btn-danger btn-sm">Absent</button>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+
+        </table>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

@@ -45,7 +45,10 @@ def dashboard():
 
     programs_count = query_db("SELECT COUNT(*) as c FROM programs", fetchone=True)['c']
     sections_count = query_db("SELECT COUNT(*) as c FROM sections", fetchone=True)['c']
-    students_count = query_db("SELECT COUNT(*) as c FROM students", fetchone=True)['c']
+    students_count = query_db(
+    "SELECT COUNT(*) as c FROM users WHERE role='student'",
+    fetchone=True
+    )['c']
     teachers_count = query_db("SELECT COUNT(*) as c FROM users WHERE role='teacher'", fetchone=True)['c']
 
     response = make_response(render_template(
@@ -773,6 +776,188 @@ def teacher_delete(id):
 
     flash("Teacher deleted!", "warning")
     return redirect('/admin/teachers')
+
+@admin_bp.route('/students')
+@login_required
+@role_required('admin')
+def students():
+
+    data = query_db("""
+        SELECT 
+            u.id,
+            u.full_name,
+            u.username,
+            u.email,
+            u.section_id,
+            s.name AS section_name,
+            p.code AS program,
+            y.name AS year_level
+        FROM users u
+        LEFT JOIN sections s ON u.section_id = s.id
+        LEFT JOIN programs p ON s.program_id = p.id
+        LEFT JOIN year_levels y ON s.year_level_id = y.id
+        WHERE u.role='student'
+        ORDER BY u.id DESC
+    """)
+
+    sections = query_db("""
+        SELECT 
+            s.id,
+            s.name,
+            p.code AS program,
+            y.name AS year_level
+        FROM sections s
+        JOIN programs p ON s.program_id = p.id
+        JOIN year_levels y ON s.year_level_id = y.id
+    """)
+
+    return render_template(
+        'admin/students.html',
+        students=data,
+        sections=sections
+    )
+
+@admin_bp.route('/student/create', methods=['POST'])
+@login_required
+@role_required('admin')
+def student_create():
+
+    full_name = request.form['full_name'].strip()
+    email = request.form['email'].strip()
+    username = request.form['username'].strip()
+    section_id = request.form.get('section_id')
+
+    temp_password = generate_temp_password()
+
+    # duplicate check
+    existing = query_db("""
+        SELECT id FROM users
+        WHERE email=%s OR username=%s
+    """, (email, username), fetchone=True)
+
+    if existing:
+        flash("Student already exists!", "danger")
+        return redirect('/admin/students')
+
+    # insert student
+    query_db("""
+        INSERT INTO users (
+            full_name,
+            email,
+            username,
+            password_hash,
+            role,
+            must_change_password,
+            section_id
+        )
+        VALUES (%s, %s, %s, %s, 'student', TRUE, %s)
+    """, (
+        full_name,
+        email,
+        username,
+        generate_password_hash(temp_password),
+        section_id
+    ))
+
+    # 🔥 GET NEW STUDENT ID (IMPORTANT FIX)
+    student = query_db("SELECT LAST_INSERT_ID() as id", fetchone=True)
+    student_id = student['id']
+
+    # 🔥 AUTO ENROLL TO CLASS OFFERINGS (OPTION #5 FIX)
+    if section_id:
+        classes = query_db("""
+            SELECT id FROM class_offerings
+            WHERE section_id=%s
+        """, (section_id,))
+
+        for c in classes:
+            query_db("""
+                INSERT INTO class_students (class_offering_id, student_id)
+                VALUES (%s, %s)
+            """, (c['id'], student_id))
+
+    flash(f"Student created! TEMP PASSWORD: {temp_password}", "success")
+    return redirect('/admin/students')
+
+@admin_bp.route('/student/update', methods=['POST'])
+@login_required
+@role_required('admin')
+def student_update():
+
+    user_id = request.form['id']
+    full_name = request.form['full_name'].strip()
+    email = request.form['email'].strip()
+    username = request.form['username'].strip()
+    section_id = request.form.get('section_id')
+
+    existing = query_db("""
+        SELECT id FROM users
+        WHERE (email=%s OR username=%s)
+        AND id != %s
+    """, (email, username, user_id), fetchone=True)
+
+    if existing:
+        flash("Email or username already used!", "danger")
+        return redirect('/admin/students')
+
+    # update student
+    query_db("""
+        UPDATE users
+        SET full_name=%s,
+            email=%s,
+            username=%s,
+            section_id=%s
+        WHERE id=%s AND role='student'
+    """, (
+        full_name,
+        email,
+        username,
+        section_id,
+        user_id
+    ))
+
+    # 🔥 REMOVE OLD ENROLLMENTS (TO PREVENT WRONG CLASS DATA)
+    query_db("""
+        DELETE FROM class_students
+        WHERE student_id=%s
+    """, (user_id,))
+
+    # 🔥 RE-ENROLL BASED ON NEW SECTION
+    if section_id:
+        classes = query_db("""
+            SELECT id FROM class_offerings
+            WHERE section_id=%s
+        """, (section_id,))
+
+        for c in classes:
+            query_db("""
+                INSERT INTO class_students (class_offering_id, student_id)
+                VALUES (%s, %s)
+            """, (c['id'], user_id))
+
+    flash("Student updated!", "success")
+    return redirect('/admin/students')
+
+@admin_bp.route('/student/delete/<int:id>')
+@login_required
+@role_required('admin')
+def student_delete(id):
+
+    # remove from all classes first
+    query_db("""
+        DELETE FROM class_students
+        WHERE student_id=%s
+    """, (id,))
+
+    # delete student
+    query_db("""
+        DELETE FROM users
+        WHERE id=%s AND role='student'
+    """, (id,))
+
+    flash("Student deleted!", "warning")
+    return redirect('/admin/students')
+
 # =========================
 # LOGOUT
 # =========================

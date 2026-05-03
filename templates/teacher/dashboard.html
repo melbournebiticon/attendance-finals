@@ -1,22 +1,43 @@
 {% extends "base.html" %}
 {% block content %}
 
-<div class="container mt-3">
+<div class="container-fluid">
 
-    <h3 class="mb-3">Teacher Dashboard</h3>
+    <h4 class="mb-3">Teacher Dashboard</h4>
 
-    <div class="alert alert-info">
-        Welcome, {{ session.get('username', 'Teacher') }} 👨‍🏫
+    <!-- SUMMARY CARDS -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6">
+            <a href="/teacher/classes" class="text-decoration-none text-dark">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body">
+                        <h6 class="text-muted">My Classes</h6>
+                        <h3>{{ total_classes }}</h3>
+                    </div>
+                </div>
+            </a>
+        </div>
+    
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Students</h6>
+                    <h3>{{ total_students }}</h3>
+                </div>
+            </div>
+        </div>
+    
     </div>
 
-    <div class="card">
+    <!-- CLASSES LIST -->
+    <div class="card shadow-sm border-0">
         <div class="card-body">
 
-            <h5>Your Classes</h5>
+            <h5 class="mb-3">My Classes</h5>
 
-            {% if classes and classes|length > 0 %}
-
-            <table class="table table-hover mt-3">
+            <div class="table-responsive">
+            <table class="table table-hover align-middle">
 
                 <thead class="table-dark">
                 <tr>
@@ -30,22 +51,12 @@
                 <tbody>
                 {% for c in classes %}
                 <tr>
-                    <td>
-                        <strong>{{ c.course_code }}</strong> - {{ c.course_name }}
-                    </td>
-
+                    <td>{{ c.course_code }} - {{ c.course_name }}</td>
                     <td>{{ c.section }}</td>
-
+                    <td>{{ c.school_year }}</td>
                     <td>
-                        <span class="badge bg-secondary">
-                            {{ c.school_year }}
-                        </span>
-                    </td>
-
-                    <td>
-                        <a href="/teacher/class/{{ c.id }}"
-                           class="btn btn-primary btn-sm">
-                            View Students
+                        <a href="#" class="btn btn-primary btn-sm">
+                            View
                         </a>
                     </td>
                 </tr>
@@ -53,14 +64,7 @@
                 </tbody>
 
             </table>
-
-            {% else %}
-
-                <div class="alert alert-warning mt-3">
-                    No classes assigned yet.
-                </div>
-
-            {% endif %}
+            </div>
 
         </div>
     </div>

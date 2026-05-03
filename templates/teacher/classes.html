@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+
+        <h4 class="mb-3">My Classes</h4>
+
+        <div class="table-responsive">
+        <table class="table table-hover align-middle">
+
+            <thead class="table-dark">
+            <tr>
+                <th>Course</th>
+                <th>Section</th>
+                <th>School Year</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            {% for c in classes %}
+            <tr>
+
+                <td>{{ c.code }} - {{ c.name }}</td>
+                <td>{{ c.section }}</td>
+                <td>{{ c.school_year }}</td>
+
+                <td>
+                    <a href="/teacher/class/{{ c.id }}" class="btn btn-primary btn-sm">
+                        View
+                    </a>
+                </td>
+
+            </tr>
+            {% endfor %}
+            </tbody>
+
+        </table>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
