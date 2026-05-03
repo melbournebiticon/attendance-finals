@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card shadow-sm border-0">
+<div class="card-body">
+
+    <h4 class="mb-3">School Years</h4>
+
+    <!-- CREATE -->
+    <form method="POST" action="/admin/school-year/create" class="row g-2 mb-4">
+        <div class="col-md-10">
+            <input name="name" class="form-control" placeholder="e.g. 2025-2026" required>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button class="btn btn-success">Add</button>
+        </div>
+    </form>
+
+    <!-- TABLE -->
+    <table class="table table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>Name</th>
+                <th>Status</th>
+                <th width="200">Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+        {% for sy in school_years %}
+        <tr>
+            <td>{{ sy.name }}</td>
+            <td>
+                {% if sy.is_active %}
+                    <span class="badge bg-success">Active</span>
+                {% else %}
+                    <span class="badge bg-secondary">Inactive</span>
+                {% endif %}
+            </td>
+            <td>
+                <a href="/admin/school-year/set-active/{{ sy.id }}"
+                   class="btn btn-primary btn-sm">
+                    Set Active
+                </a>
+
+                <a href="/admin/school-year/delete/{{ sy.id }}"
+                   class="btn btn-danger btn-sm"
+                   onclick="return confirm('Delete this school year?')">
+                    Delete
+                </a>
+                <button class="btn btn-primary btn-sm"
+        data-bs-toggle="modal"
+        data-bs-target="#edit{{ sy.id }}">
+    Edit
+</button>
+            </td>
+        </tr>
+        <div class="modal fade" id="edit{{ sy.id }}" tabindex="-1">
+            <div class="modal-dialog">
+            
+                <form method="POST" action="/admin/school-year/update">
+            
+                    <input type="hidden" name="id" value="{{ sy.id }}">
+            
+                    <div class="modal-content">
+            
+                        <div class="modal-header">
+                            <h5 class="modal-title">Edit School Year</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+            
+                        <div class="modal-body">
+            
+                            <label class="form-label">School Year</label>
+                            <input type="text"
+                                   name="name"
+                                   class="form-control"
+                                   value="{{ sy.name }}"
+                                   required>
+            
+                        </div>
+            
+                        <div class="modal-footer">
+                            <button class="btn btn-success">Save Changes</button>
+                        </div>
+            
+                    </div>
+            
+                </form>
+            
+            </div>
+            </div>
+        {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+</div>
+
+{% endblock %}

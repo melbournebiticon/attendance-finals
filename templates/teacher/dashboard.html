@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container mt-3">
+
+    <h3 class="mb-3">Teacher Dashboard</h3>
+
+    <div class="alert alert-info">
+        Welcome, {{ session.get('username', 'Teacher') }} 👨‍🏫
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+
+            <h5>Your Classes</h5>
+
+            {% if classes and classes|length > 0 %}
+
+            <table class="table table-hover mt-3">
+
+                <thead class="table-dark">
+                <tr>
+                    <th>Course</th>
+                    <th>Section</th>
+                    <th>School Year</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                {% for c in classes %}
+                <tr>
+                    <td>
+                        <strong>{{ c.course_code }}</strong> - {{ c.course_name }}
+                    </td>
+
+                    <td>{{ c.section }}</td>
+
+                    <td>
+                        <span class="badge bg-secondary">
+                            {{ c.school_year }}
+                        </span>
+                    </td>
+
+                    <td>
+                        <a href="/teacher/class/{{ c.id }}"
+                           class="btn btn-primary btn-sm">
+                            View Students
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+
+            </table>
+
+            {% else %}
+
+                <div class="alert alert-warning mt-3">
+                    No classes assigned yet.
+                </div>
+
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

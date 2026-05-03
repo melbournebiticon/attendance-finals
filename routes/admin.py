@@ -2,6 +2,10 @@ from flask import Blueprint, render_template, request, redirect, flash, session
 from routes.utils import role_required
 from db import query_db
 from functools import wraps
+from flask import make_response
+import random
+import string
+from werkzeug.security import generate_password_hash
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -16,6 +20,9 @@ def login_required(f):
             return redirect('/login')
         return f(*args, **kwargs)
     return decorated
+
+def generate_temp_password(length=8):
+    return ''.join(random.choices(string.ascii_letters + string.digits, k=length))
 
 
 # =========================
@@ -39,18 +46,17 @@ def dashboard():
     programs_count = query_db("SELECT COUNT(*) as c FROM programs", fetchone=True)['c']
     sections_count = query_db("SELECT COUNT(*) as c FROM sections", fetchone=True)['c']
     students_count = query_db("SELECT COUNT(*) as c FROM students", fetchone=True)['c']
-    teachers_count = query_db("SELECT COUNT(*) as c FROM teachers", fetchone=True)['c']
+    teachers_count = query_db("SELECT COUNT(*) as c FROM users WHERE role='teacher'", fetchone=True)['c']
 
-    response = render_template(
+    response = make_response(render_template(
         'admin/dashboard.html',
         programs_count=programs_count,
         sections_count=sections_count,
         students_count=students_count,
         teachers_count=teachers_count
-    )
+    ))
 
     return no_cache(response)
-
 
 # =========================
 # PROGRAM LIST
@@ -374,46 +380,62 @@ def course_delete(id):
 def class_offerings():
 
     data = query_db("""
-        SELECT 
-            co.id,
-            c.code AS course,
-            c.name AS course_name,
-            s.name AS section,
-            p.code AS program,
-            t.full_name AS teacher
-        FROM class_offerings co
-        JOIN courses c ON co.course_id = c.id
-        JOIN sections s ON co.section_id = s.id
-        JOIN programs p ON s.program_id = p.id
-        JOIN teachers t ON co.teacher_id = t.id
-        ORDER BY co.id DESC
-    """)
+    SELECT 
+        co.id,
+        c.code AS course,
+        c.name AS course_name,
+        s.name AS section,
+        p.code AS program,
+        u.full_name AS teacher,
+        sy.name AS school_year
+    FROM class_offerings co
+    JOIN courses c ON co.course_id = c.id
+    JOIN sections s ON co.section_id = s.id
+    JOIN programs p ON s.program_id = p.id
+    JOIN users u ON co.teacher_id = u.id
+    JOIN school_years sy ON co.school_year_id = sy.id
+    WHERE u.role = 'teacher'
+    ORDER BY co.id DESC
+""")
 
     courses = query_db("SELECT * FROM courses")
+
     sections = query_db("""
-SELECT 
-    s.id,
-    s.name,
-    s.program_id,
-    y.name AS year_level,
-    p.code AS program
-FROM sections s
-JOIN programs p ON s.program_id = p.id
-JOIN year_levels y ON s.year_level_id = y.id
-""")
-    teachers = query_db("SELECT * FROM teachers")
+        SELECT 
+            s.id,
+            s.name,
+            s.program_id,
+            y.name AS year_level,
+            p.code AS program
+        FROM sections s
+        JOIN programs p ON s.program_id = p.id
+        JOIN year_levels y ON s.year_level_id = y.id
+    """)
+
+    teachers = query_db("""
+    SELECT id, full_name
+    FROM users
+    WHERE role='teacher'
+    """)
+
+    # ✅ ACTIVE SCHOOL YEAR (FOR DISPLAY ONLY)
+    active_sy = query_db(
+        "SELECT name FROM school_years WHERE is_active=TRUE",
+        fetchone=True
+    )
 
     return render_template(
         'admin/class_offerings.html',
         offerings=data,
         courses=courses,
         sections=sections,
-        teachers=teachers
+        teachers=teachers,
+        active_sy=active_sy
     )
 
 
 # =========================
-# CREATE CLASS OFFERING
+# CREATE CLASS OFFERING (AUTO SCHOOL YEAR)
 # =========================
 @admin_bp.route('/class-offering/create', methods=['POST'])
 @login_required
@@ -424,26 +446,42 @@ def class_offering_create():
     course_id = request.form['course_id']
     teacher_id = request.form['teacher_id']
 
+    # ✅ AUTO GET ACTIVE SCHOOL YEAR
+    active_sy = query_db(
+        "SELECT id FROM school_years WHERE is_active=TRUE",
+        fetchone=True
+    )
+
+    if not active_sy:
+        flash("No active school year set!", "danger")
+        return redirect('/admin/class-offerings')
+
+    school_year_id = active_sy['id']
+
+    # ✅ DUPLICATE CHECK WITH SCHOOL YEAR
     existing = query_db("""
         SELECT id FROM class_offerings
-        WHERE section_id=%s AND course_id=%s AND teacher_id=%s
-    """, (section_id, course_id, teacher_id), fetchone=True)
+        WHERE section_id=%s 
+        AND course_id=%s 
+        AND teacher_id=%s
+        AND school_year_id=%s
+    """, (section_id, course_id, teacher_id, school_year_id), fetchone=True)
 
     if existing:
-        flash("Class offering already exists!", "danger")
+        flash("Class offering already exists for this school year!", "danger")
         return redirect('/admin/class-offerings')
 
     query_db("""
-        INSERT INTO class_offerings (section_id, course_id, teacher_id)
-        VALUES (%s, %s, %s)
-    """, (section_id, course_id, teacher_id))
+        INSERT INTO class_offerings (section_id, course_id, teacher_id, school_year_id)
+        VALUES (%s, %s, %s, %s)
+    """, (section_id, course_id, teacher_id, school_year_id))
 
     flash("Class offering created!", "success")
     return redirect('/admin/class-offerings')
 
 
 # =========================
-# UPDATE CLASS OFFERING
+# UPDATE CLASS OFFERING (AUTO SCHOOL YEAR)
 # =========================
 @admin_bp.route('/class-offering/update', methods=['POST'])
 @login_required
@@ -455,27 +493,43 @@ def class_offering_update():
     course_id = request.form['course_id']
     teacher_id = request.form['teacher_id']
 
+    # ✅ AUTO GET ACTIVE SCHOOL YEAR
+    active_sy = query_db(
+        "SELECT id FROM school_years WHERE is_active=TRUE",
+        fetchone=True
+    )
+
+    if not active_sy:
+        flash("No active school year set!", "danger")
+        return redirect('/admin/class-offerings')
+
+    school_year_id = active_sy['id']
+
+    # ✅ DUP CHECK WITH SCHOOL YEAR
     existing = query_db("""
         SELECT id FROM class_offerings
-        WHERE section_id=%s AND course_id=%s AND teacher_id=%s
+        WHERE section_id=%s 
+        AND course_id=%s 
+        AND teacher_id=%s
+        AND school_year_id=%s
         AND id != %s
-    """, (section_id, course_id, teacher_id, offering_id), fetchone=True)
+    """, (section_id, course_id, teacher_id, school_year_id, offering_id), fetchone=True)
 
     if existing:
-        flash("Class offering already exists!", "danger")
+        flash("Class offering already exists for this school year!", "danger")
         return redirect('/admin/class-offerings')
 
     query_db("""
         UPDATE class_offerings
         SET section_id=%s,
             course_id=%s,
-            teacher_id=%s
+            teacher_id=%s,
+            school_year_id=%s
         WHERE id=%s
-    """, (section_id, course_id, teacher_id, offering_id))
+    """, (section_id, course_id, teacher_id, school_year_id, offering_id))
 
     flash("Class offering updated!", "success")
     return redirect('/admin/class-offerings')
-
 
 # =========================
 # DELETE CLASS OFFERING
@@ -512,6 +566,213 @@ def get_courses_by_section(section_id):
 
     return {"courses": courses}
 
+# =========================
+# SCHOOL YEARS LIST
+# =========================
+@admin_bp.route('/school-years')
+@login_required
+@role_required('admin')
+def school_years():
+
+    data = query_db("SELECT * FROM school_years ORDER BY id DESC")
+
+    return render_template(
+        'admin/school_years.html',
+        school_years=data
+    )
+
+
+# =========================
+# CREATE SCHOOL YEAR
+# =========================
+@admin_bp.route('/school-year/create', methods=['POST'])
+@login_required
+@role_required('admin')
+def school_year_create():
+
+    name = request.form['name'].strip()
+
+    existing = query_db(
+        "SELECT id FROM school_years WHERE name=%s",
+        (name,),
+        fetchone=True
+    )
+
+    if existing:
+        flash("School year already exists!", "danger")
+        return redirect('/admin/school-years')
+
+    query_db(
+        "INSERT INTO school_years (name) VALUES (%s)",
+        (name,)
+    )
+
+    flash("School year created!", "success")
+    return redirect('/admin/school-years')
+
+# =========================
+# SET ACTIVE SCHOOL YEAR
+# =========================
+@admin_bp.route('/school-year/set-active/<int:id>')
+@login_required
+@role_required('admin')
+def set_active_school_year(id):
+
+    # Reset all
+    query_db("UPDATE school_years SET is_active=FALSE")
+
+    # Activate selected
+    query_db(
+        "UPDATE school_years SET is_active=TRUE WHERE id=%s",
+        (id,)
+    )
+
+    flash("Active school year updated!", "success")
+    return redirect('/admin/school-years')
+# =========================
+# UPDATE SCHOOL YEAR
+# =========================
+@admin_bp.route('/school-year/update', methods=['POST'])
+@login_required
+@role_required('admin')
+def school_year_update():
+
+    sy_id = request.form['id']
+    name = request.form['name'].strip()
+
+    # duplicate check
+    existing = query_db("""
+        SELECT id FROM school_years
+        WHERE name=%s AND id != %s
+    """, (name, sy_id), fetchone=True)
+
+    if existing:
+        flash("School year already exists!", "danger")
+        return redirect('/admin/school-years')
+
+    query_db("""
+        UPDATE school_years
+        SET name=%s
+        WHERE id=%s
+    """, (name, sy_id))
+
+    flash("School year updated!", "success")
+    return redirect('/admin/school-years')
+
+# =========================
+# DELETE SCHOOL YEAR
+# =========================
+@admin_bp.route('/school-year/delete/<int:id>')
+@login_required
+@role_required('admin')
+def school_year_delete(id):
+
+    query_db("DELETE FROM school_years WHERE id=%s", (id,))
+    flash("School year deleted!", "warning")
+    return redirect('/admin/school-years')
+
+@admin_bp.route('/teachers')
+@login_required
+@role_required('admin')
+def teachers():
+
+    data = query_db("""
+        SELECT id, full_name, username, email
+        FROM users
+        WHERE role='teacher'
+        ORDER BY id DESC
+    """)
+
+    return render_template('admin/teachers.html', teachers=data)
+
+@admin_bp.route('/teacher/create', methods=['POST'])
+@login_required
+@role_required('admin')
+def teacher_create():
+
+    full_name = request.form['full_name'].strip()
+    email = request.form['email'].strip()
+    username = request.form['username'].strip()
+
+    temp_password = generate_temp_password()
+
+    # CHECK EXISTENCE ONLY FOR TEACHERS
+    existing = query_db("""
+        SELECT id FROM users
+        WHERE (email=%s OR username=%s)
+        AND role='teacher'
+    """, (email, username), fetchone=True)
+
+    if existing:
+        flash("Teacher already exists!", "danger")
+        return redirect('/admin/teachers')
+
+    # CREATE TEACHER ACCOUNT
+    query_db("""
+        INSERT INTO users (
+            full_name,
+            email,
+            username,
+            password_hash,
+            role,
+            must_change_password
+        )
+        VALUES (%s, %s, %s, %s, 'teacher', TRUE)
+    """, (
+        full_name,
+        email,
+        username,
+        generate_password_hash(temp_password)
+    ))
+
+    flash(f"Teacher created! TEMP PASSWORD: {temp_password}", "success")
+    return redirect('/admin/teachers')
+
+@admin_bp.route('/teacher/update', methods=['POST'])
+@login_required
+@role_required('admin')
+def teacher_update():
+
+    user_id = request.form['id']
+    full_name = request.form['full_name'].strip()
+    email = request.form['email'].strip()
+    username = request.form['username'].strip()
+
+    # DUPLICATE CHECK ONLY TEACHERS
+    existing = query_db("""
+        SELECT id FROM users
+        WHERE (email=%s OR username=%s)
+        AND id != %s
+        AND role='teacher'
+    """, (email, username, user_id), fetchone=True)
+
+    if existing:
+        flash("Email or username already used!", "danger")
+        return redirect('/admin/teachers')
+
+    query_db("""
+        UPDATE users
+        SET full_name=%s,
+            email=%s,
+            username=%s
+        WHERE id=%s AND role='teacher'
+    """, (full_name, email, username, user_id))
+
+    flash("Teacher updated!", "success")
+    return redirect('/admin/teachers')
+
+@admin_bp.route('/teacher/delete/<int:id>')
+@login_required
+@role_required('admin')
+def teacher_delete(id):
+
+    query_db("""
+        DELETE FROM users
+        WHERE id=%s AND role='teacher'
+    """, (id,))
+
+    flash("Teacher deleted!", "warning")
+    return redirect('/admin/teachers')
 # =========================
 # LOGOUT
 # =========================

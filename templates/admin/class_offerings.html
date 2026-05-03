@@ -8,6 +8,9 @@
     <div class="d-flex justify-content-between mb-3">
         <h4 class="mb-0">Class Offerings</h4>
     </div>
+    <div class="alert alert-info">
+        Active School Year: <strong>{{ active_sy.name }}</strong>
+    </div>
 
     <!-- CREATE -->
     <form method="POST" action="/admin/class-offering/create" class="row g-2 mb-4">
@@ -44,7 +47,7 @@
         </div>
 
         <div class="col-md-1 d-grid">
-            <button class="btn btn-success">+</button>
+            <button class="btn btn-success">Add</button>
         </div>
 
     </form>
@@ -58,6 +61,7 @@
             <th>Section</th>
             <th>Course</th>
             <th>Teacher</th>
+            <th>School Year</th>
             <th width="180">Actions</th>
         </tr>
         </thead>
@@ -77,6 +81,7 @@
             <td>
                 {{ o.teacher }}
             </td>
+            <td>{{ o.school_year }}</td>
 
             <td>
                 <a href="/admin/class-offering/delete/{{ o.id }}"

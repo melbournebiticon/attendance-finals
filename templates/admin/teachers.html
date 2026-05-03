@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card">
+<div class="card-body">
+
+<h4>Teachers</h4>
+
+<!-- CREATE -->
+<form method="POST" action="/admin/teacher/create" class="row g-2 mb-3">
+
+    <div class="col-md-4">
+        <input name="full_name" class="form-control" placeholder="Full Name" required>
+    </div>
+
+    <div class="col-md-3">
+        <input name="email" class="form-control" placeholder="Email" required>
+    </div>
+
+    <div class="col-md-3">
+        <input name="username" class="form-control" placeholder="Username" required>
+    </div>
+
+    <div class="col-md-2 d-grid">
+        <button class="btn btn-success">Add</button>
+    </div>
+
+</form>
+
+<!-- TABLE -->
+<table class="table table-hover">
+
+<thead class="table-dark">
+<tr>
+    <th>Name</th>
+    <th>Username</th>
+    <th>Email</th>
+    <th>Actions</th>
+</tr>
+</thead>
+
+<tbody>
+{% for t in teachers %}
+<tr>
+    <td>{{ t.full_name }}</td>
+    <td>{{ t.username }}</td>
+    <td>{{ t.email }}</td>
+    <td>
+
+        <button class="btn btn-primary btn-sm"
+                data-bs-toggle="modal"
+                data-bs-target="#edit{{ t.id }}">
+            Edit
+        </button>
+
+        <a href="/admin/teacher/delete/{{ t.id }}"
+           class="btn btn-danger btn-sm"
+           onclick="return confirm('Delete teacher?')">
+            Delete
+        </a>
+
+    </td>
+</tr>
+
+<!-- EDIT MODAL -->
+<div class="modal fade" id="edit{{ t.id }}">
+<div class="modal-dialog">
+
+<div class="modal-content">
+
+<form method="POST" action="/admin/teacher/update">
+
+<div class="modal-header">
+    <h5>Edit Teacher</h5>
+    <button class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+
+<div class="modal-body">
+
+    <!-- IMPORTANT: ID -->
+    <input type="hidden" name="id" value="{{ t.id }}">
+
+    <input name="full_name"
+           class="form-control mb-2"
+           value="{{ t.full_name }}"
+           required>
+
+    <input name="email"
+           class="form-control mb-2"
+           value="{{ t.email }}"
+           required>
+
+    <input name="username"
+           class="form-control"
+           value="{{ t.username }}"
+           required>
+
+</div>
+
+<div class="modal-footer">
+    <button class="btn btn-success">Save</button>
+</div>
+
+</form>
+
+</div>
+</div>
+</div>
+
+{% endfor %}
+</tbody>
+</table>
+
+</div>
+</div>
+
+{% endblock %}
