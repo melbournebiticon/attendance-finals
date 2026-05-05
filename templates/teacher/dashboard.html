@@ -3,22 +3,122 @@
 
 <div class="container-fluid">
 
-    <h4 class="mb-3">Teacher Dashboard</h4>
+    <h4 class="mb-2">Teacher Dashboard</h4>
 
-    <!-- SUMMARY CARDS -->
+    <p class="text-muted mb-4">
+        Manage attendance, classes, and student activity in one place.
+    </p>
+
+    <!-- 🔥 ATTENDANCE TODAY -->
     <div class="row g-3 mb-4">
 
-        <div class="col-md-6">
-            <a href="/teacher/classes" class="text-decoration-none text-dark">
-                <div class="card shadow-sm border-0">
-                    <div class="card-body">
-                        <h6 class="text-muted">My Classes</h6>
-                        <h3>{{ total_classes }}</h3>
-                    </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 bg-success text-white">
+                <div class="card-body">
+                    <h6>Present Today</h6>
+                    <h3>{{ stats.Present }}</h3>
                 </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 bg-warning text-dark">
+                <div class="card-body">
+                    <h6>Late Today</h6>
+                    <h3>{{ stats.Late }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 bg-danger text-white">
+                <div class="card-body">
+                    <h6>Absent Today</h6>
+                    <h3>{{ stats.Absent }}</h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 🔥 SMART INSIGHT -->
+    <div class="alert shadow-sm border-0 mb-4">
+
+        {% if stats.Present + stats.Late + stats.Absent == 0 %}
+            📌 No attendance recorded today yet.
+
+        {% elif stats.Absent > stats.Present %}
+            ⚠️ Warning: More students are absent than present today.
+
+        {% elif stats.Late > stats.Present %}
+            ⏰ Many students are arriving late today.
+
+        {% else %}
+            ✅ Attendance is looking good today.
+        {% endif %}
+
+    </div>
+
+    <!-- 🔥 QUICK ACTION: CLASSES -->
+    <div class="mb-4">
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0">My Classes</h5>
+            <a href="/teacher/classes" class="btn btn-sm btn-outline-primary">
+                View All
             </a>
         </div>
-    
+
+        {% if classes %}
+        <div class="row g-3">
+
+            {% for cls in classes %}
+            <div class="col-md-6 col-lg-4">
+
+                <div class="card shadow-sm border-0 h-100">
+
+                    <div class="card-body">
+
+                        <h6 class="mb-1">
+                            {{ cls.course_code }}
+                        </h6>
+
+                        <small class="text-muted d-block mb-3">
+                            {{ cls.course_name }} <br>
+                            {{ cls.section }} | {{ cls.school_year }}
+                        </small>
+
+                        <a href="/teacher/class/{{ cls.id }}" class="btn btn-primary btn-sm">
+                            Take Attendance
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+            <p class="text-muted">No classes assigned yet.</p>
+        {% endif %}
+
+    </div>
+
+    <!-- 🔥 OVERVIEW -->
+    <div class="row g-3">
+
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Classes</h6>
+                    <h3>{{ total_classes }}</h3>
+                </div>
+            </div>
+        </div>
+
         <div class="col-md-6">
             <div class="card shadow-sm border-0">
                 <div class="card-body">
@@ -27,46 +127,7 @@
                 </div>
             </div>
         </div>
-    
-    </div>
 
-    <!-- CLASSES LIST -->
-    <div class="card shadow-sm border-0">
-        <div class="card-body">
-
-            <h5 class="mb-3">My Classes</h5>
-
-            <div class="table-responsive">
-            <table class="table table-hover align-middle">
-
-                <thead class="table-dark">
-                <tr>
-                    <th>Course</th>
-                    <th>Section</th>
-                    <th>School Year</th>
-                    <th>Action</th>
-                </tr>
-                </thead>
-
-                <tbody>
-                {% for c in classes %}
-                <tr>
-                    <td>{{ c.course_code }} - {{ c.course_name }}</td>
-                    <td>{{ c.section }}</td>
-                    <td>{{ c.school_year }}</td>
-                    <td>
-                        <a href="#" class="btn btn-primary btn-sm">
-                            View
-                        </a>
-                    </td>
-                </tr>
-                {% endfor %}
-                </tbody>
-
-            </table>
-            </div>
-
-        </div>
     </div>
 
 </div>

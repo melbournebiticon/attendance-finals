@@ -4,44 +4,107 @@
 <div class="card shadow-sm border-0">
     <div class="card-body">
 
-        <h4 class="mb-2">
-            {{ class_info.code }} - {{ class_info.name }}
-        </h4>
+        <!-- 🔥 HEADER -->
+        <div class="mb-3">
 
-        <p class="text-muted mb-4">
-            {{ class_info.section }} | {{ class_info.school_year }}
-        </p>
+            <h4 class="mb-1">
+                {{ class_info.code }} - {{ class_info.name }}
+            </h4>
 
-        <h5>Students</h5>
+            <p class="text-muted mb-0">
+                {{ class_info.program }} • {{ class_info.year_level }} • {{ class_info.section }}  
+                | {{ class_info.school_year }}
+            </p>
 
-        <div class="table-responsive">
-        <table class="table table-hover align-middle">
+            <small class="text-muted">
+                Teacher: {{ class_info.teacher }}
+            </small>
 
-            <thead class="table-dark">
-            <tr>
-                <th>Name</th>
-                <th>Username</th>
-                <th>Email</th>
-                <th>Attendance</th>
-            </tr>
-            </thead>
-
-            <tbody>
-            {% for s in students %}
-            <tr>
-                <td>{{ s.full_name }}</td>
-                <td>{{ s.username }}</td>
-                <td>{{ s.email }}</td>
-                <td>
-                    <button class="btn btn-success btn-sm">Present</button>
-                    <button class="btn btn-danger btn-sm">Absent</button>
-                </td>
-            </tr>
-            {% endfor %}
-            </tbody>
-
-        </table>
         </div>
+
+        <hr>
+
+        <!-- 🔥 ATTENDANCE FORM -->
+        <form method="POST" action="/teacher/attendance/save">
+
+            <input type="hidden" name="class_id" value="{{ class_info.id }}">
+
+            <!-- DATE -->
+            <div class="mb-3">
+                <label class="form-label">Attendance Date</label>
+                <input type="date" name="date" class="form-control" required>
+            </div>
+
+            <!-- 🔥 QUICK INFO -->
+            <div class="alert alert-info py-2">
+                Total Students: <strong>{{ students|length }}</strong>
+            </div>
+
+            <h5 class="mb-3">Student List</h5>
+
+            <div class="table-responsive">
+            <table class="table table-hover align-middle">
+
+                <thead class="table-dark">
+                <tr>
+                    <th>Username</th>
+                    <th>Name</th>
+                    <th style="width: 180px;">Status</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                {% for s in students %}
+                <tr>
+
+                    <td>
+                        <strong>{{ s.username }}</strong>
+                    </td>
+
+                    <td>{{ s.full_name }}</td>
+
+                    <td>
+                        <select name="status_{{ s.id }}" class="form-select form-select-sm">
+
+                            <option value="Present"
+                                {% if attendance_map.get(s.id) == 'Present' %}selected{% endif %}>
+                                Present
+                            </option>
+
+                            <option value="Late"
+                                {% if attendance_map.get(s.id) == 'Late' %}selected{% endif %}>
+                                Late
+                            </option>
+
+                            <option value="Absent"
+                                {% if attendance_map.get(s.id) == 'Absent' %}selected{% endif %}>
+                                Absent
+                            </option>
+
+                        </select>
+                    </td>
+
+                </tr>
+                {% endfor %}
+                </tbody>
+
+            </table>
+            </div>
+
+            <!-- 🔥 ACTION BUTTONS -->
+            <div class="d-flex gap-2 mt-3">
+
+                <button class="btn btn-primary">
+                    Save Attendance
+                </button>
+
+                <a href="/teacher/classes" class="btn btn-outline-secondary">
+                    Back
+                </a>
+
+            </div>
+
+        </form>
 
     </div>
 </div>

@@ -1,5 +1,6 @@
 from flask import Flask, session, redirect
 from config import Config
+from db import query_db
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -29,6 +30,33 @@ def dashboard():
         return redirect('/teacher/dashboard')
     else:
         return redirect('/student/dashboard')
+    
+
+@app.context_processor
+def inject_teacher_classes():
+    if session.get('role') == 'teacher':
+        teacher_id = session.get('user_id')
+
+        classes = query_db("""
+            SELECT 
+                co.id,
+                c.code,
+                s.name AS section,
+                p.code AS program,
+                y.name AS year_level
+            FROM class_offerings co
+            JOIN courses c ON co.course_id = c.id
+            JOIN sections s ON co.section_id = s.id
+            JOIN programs p ON s.program_id = p.id
+            JOIN year_levels y ON s.year_level_id = y.id
+            JOIN school_years sy ON co.school_year_id = sy.id
+            WHERE co.teacher_id = %s
+            AND sy.is_active = TRUE   -- 🔥 IMPORTANT
+        """, (teacher_id,))
+
+        return dict(sidebar_classes=classes)
+
+    return dict(sidebar_classes=[])
 
 
 if __name__ == "__main__":

@@ -142,8 +142,25 @@
         <hr style="border-color: #7f8c8d;">
         <small>Teaching</small>
 
-        <a href="/teacher/classes"><span>My Classes</span></a>
-        <a href="#"><span>Attendance</span></a>
+        <a data-bs-toggle="collapse" href="#myClassesCollapse" role="button">
+            <span>My Classes</span>
+        </a>
+        
+        <div class="collapse" id="myClassesCollapse">
+
+            {% for cls in sidebar_classes %}
+                <a href="/teacher/class/{{ cls.id }}" style="font-size:13px;">
+                    <span>
+                        {{ cls.code }}<br>
+                        <small>
+                            {{ cls.program }} - {{ cls.year_level }} - {{ cls.section }}
+                        </small>
+                    </span>
+                </a>
+            {% endfor %}
+        
+        </div>
+      
 
     {% endif %}
 
